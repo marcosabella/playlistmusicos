@@ -1,0 +1,12 @@
+{
+  "appId": "com.playlistmusicos.preview",
+  "appName": "Playlist Músicos",
+  "webDir": "dist-android",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#101314"
+  }
+}

@@ -1,0 +1,3 @@
+import {functionCors,requestBody} from '../_shared/http.ts';
+import {commerceSettings,billingQuote} from '../_shared/commerce.ts';
+Deno.serve(async req=>{let headers:Record<string,string>={};try{headers=functionCors(req);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return new Response(null,{status:405,headers});const body=await requestBody(req);if(typeof body.planId!=='string'||typeof body.version!=='string')throw Error('Resumen inválido.');return Response.json(billingQuote(body.planId,body.version,await commerceSettings()),{headers});}catch(error){return Response.json({error:error instanceof Error?error.message:'No se pudo revisar el importe.'},{status:400,headers});}});

@@ -1,0 +1,16 @@
+{
+  "appId": "com.playlistmusicos.preview",
+  "appName": "Playlist Músicos",
+  "authScheme": "playlistmusicos-preview",
+  "versionCode": 4,
+  "versionName": "0.2.0",
+  "releaseReady": false,
+  "playProducts": {
+    "personal": "playlist_solista_mensual",
+    "band": "playlist_banda_mensual",
+    "personalAnnual": "playlist_solista_anual",
+    "bandAnnual": "playlist_banda_anual",
+    "bandXL": "playlist_banda_xl_mensual",
+    "bandXLAnnual": "playlist_banda_xl_anual"
+  }
+}

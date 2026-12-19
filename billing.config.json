@@ -1,0 +1,21 @@
+{
+  "referenceCurrency": "USD",
+  "rateProvider": "bna-billete-vendedor",
+  "monthlyPrices": {
+    "personal": "4.99",
+    "band": "6.99",
+    "bandXL": "8.99"
+  },
+  "usdToArs": null,
+  "rateDate": null,
+  "rateSource": null,
+  "annualPrices": {
+    "personal": "49.99",
+    "band": null,
+    "bandXL": null
+  },
+  "previousAnnualPrices": {
+    "band": "149.99",
+    "bandXL": "249.99"
+  }
+}

@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_PUBLIC_WEB_URL = "https://playlistmusicos.netlify.app"
+  VITE_PRIVACY_URL = "https://playlistmusicos.netlify.app/privacidad.html"
+  VITE_ACCOUNT_DELETION_URL = "https://playlistmusicos.netlify.app/eliminar-cuenta.html"
+  VITE_SUPABASE_URL = "https://lvixlwxosoyqpjuzcyvo.supabase.co"
+  VITE_PLAY_BILLING_ENABLED = "false"
+  VITE_ENFORCE_PLAN_LIMITS = "false"

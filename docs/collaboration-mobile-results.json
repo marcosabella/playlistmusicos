@@ -1,0 +1,12 @@
+{
+  "results": [
+    "tarjeta de colaboración en inicio; conexión conservada al salir del módulo",
+    "conflicto conserva cambios locales, exporta y permite cargar la versión compartida",
+    "revocación de consulta sin borrar la copia descargada",
+    "planes: elección persistente, USD a ARS y resumen sin cobro",
+    "celular emulado: acordes, autoscroll, controles, orientación y pantalla completa",
+    "celular emulado: recarga y lectura en escenario sin conexión"
+  ],
+  "errors": [],
+  "physicalDevicesTested": false
+}

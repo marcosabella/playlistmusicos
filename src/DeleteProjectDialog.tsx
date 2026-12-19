@@ -1,0 +1,8 @@
+import {useState} from 'react';
+import Modal from './components/Modal';
+import type {Project} from './storage';
+export default function DeleteProjectDialog({project,local,busy,onCancel,onDelete}:{project:Project;local:boolean;busy:boolean;onCancel:()=>void;onDelete:()=>void}){
+ const [confirmation,setConfirmation]=useState('');
+ const label=project.kind==='band'?'banda':'proyecto solista';
+ return <Modal title={'Eliminar '+label} onClose={()=>{if(!busy)onCancel();}}><p>Vas a eliminar <strong>{project.name}</strong>, sus canciones y todas sus listas de shows. Esta acción no se puede deshacer.</p><p>{local?'Se elimina la copia guardada en este dispositivo.':'Se eliminarán también los accesos de integrantes y los enlaces compartidos de este proyecto. Las copias ya descargadas en otros dispositivos no se pueden retirar.'}</p>{!local&&<p>Eliminar el proyecto no cancela una suscripción. Si tenés una membresía, administrala en el proveedor antes de eliminarlo.</p>}<p>Si necesitás conservar tus canciones, exportá el proyecto antes de continuar.</p><form onSubmit={event=>{event.preventDefault();if(!busy&&confirmation.trim()===project.name)onDelete();}}><label className="field">Escribí el nombre para confirmar<input autoFocus autoComplete="off" disabled={busy} value={confirmation} onChange={event=>setConfirmation(event.target.value)}/></label><div className="settings-tools"><button type="button" disabled={busy} onClick={onCancel}>Cancelar</button><button className="danger-button" type="submit" disabled={busy||confirmation.trim()!==project.name}>{busy?'Eliminando…':'Eliminar definitivamente'}</button></div></form></Modal>;
+}

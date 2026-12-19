@@ -1,0 +1,61 @@
+{
+  "name": "playlist-musicos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js --host 0.0.0.0 --port 5174",
+    "build": "node scripts/build-legal.mjs && node node_modules/typescript/bin/tsc -b && node node_modules/vite/bin/vite.js build && node scripts/build-pwa.mjs && node scripts/prepare-functions.mjs",
+    "preview": "node node_modules/vite/bin/vite.js preview --host 0.0.0.0",
+    "start": "node server.mjs",
+    "test": "node scripts/test.mjs",
+    "test:workspace": "node scripts/test-workspace.mjs",
+    "android:sync": "node scripts/android.mjs sync",
+    "android:apk": "node scripts/android.mjs apk",
+    "android:open": "node scripts/android.mjs open",
+    "android:check-release": "node scripts/android.mjs check-release",
+    "android:bundle": "node scripts/android.mjs bundle",
+    "test:mobile": "node scripts/test-mobile-ui.mjs",
+    "test:delete-project": "node scripts/test-delete-project-ui.mjs",
+    "test:subscription-plans": "node scripts/test-subscription-plans-ui.mjs",
+    "prepare:functions": "node scripts/prepare-functions.mjs",
+    "test:independent": "node scripts/test-without-render-ui.mjs",
+    "test:band-sharing": "node scripts/test-band-sharing-ui.mjs",
+    "prepare:legal": "node scripts/build-legal.mjs",
+    "test:sync": "node scripts/test-smart-sync-ui.mjs",
+    "test:navigation": "node scripts/test-project-navigation-ui.mjs",
+    "test:branding": "node scripts/test-project-branding-ui.mjs",
+    "test:logo-image": "node scripts/test-logo-image.mjs",
+    "test:logo-modes": "node scripts/test-logo-modes-ui.mjs",
+    "test:branding-sync": "node scripts/test-branding-sync-ui.mjs",
+    "test:account-settings": "node scripts/test-account-settings-ui.mjs",
+    "test:manager": "node scripts/test-manager-cards-ui.mjs",
+    "test:app-settings": "node scripts/test-app-settings-ui.mjs",
+    "test:login-profile": "node scripts/test-login-profile-ui.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
+    "@supabase/supabase-js": "^2.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "@electric-sql/pglite": "^0.5.14",
+    "@types/node": "22.16.5",
+    "@types/react": "18.3.23",
+    "@types/react-dom": "18.3.7",
+    "node": "22.24.0",
+    "playwright": "1.63.0",
+    "typescript": "5.8.3",
+    "vite": "^6.4.5"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

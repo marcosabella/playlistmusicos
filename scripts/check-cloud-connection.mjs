@@ -1,0 +1,11 @@
+import {readFile} from 'node:fs/promises';
+const env=Object.fromEntries((await readFile(new URL('../.env.local',import.meta.url),'utf8')).split(/\r?\n/).filter(line=>line&&!line.startsWith('#')&&line.includes('=')).map(line=>{const i=line.indexOf('=');return [line.slice(0,i),line.slice(i+1).trim()];}));
+const url=env.VITE_SUPABASE_URL,key=env.VITE_SUPABASE_PUBLISHABLE_KEY;
+if(!url||!key)throw Error('Falta configuración pública de Supabase.');
+const headers={apikey:key};
+const response=await fetch(url+'/auth/v1/settings',{headers});
+if(!response.ok)throw Error('Supabase Auth respondió '+response.status);
+const settings=await response.json();
+const document=await fetch(url+'/rest/v1/project_documents?select=project_id',{headers});
+if(document.ok)throw Error('La biblioteca permite lectura anónima inesperada.');
+console.log(JSON.stringify({project:url,authReachable:true,googleEnabled:settings.external?.google===true,anonymousLibraryStatus:document.status,playBillingEnabled:env.VITE_PLAY_BILLING_ENABLED==='true',planLimitsEnabled:env.VITE_ENFORCE_PLAN_LIMITS==='true'},null,2));

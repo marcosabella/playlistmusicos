@@ -1,0 +1,42 @@
+/* The portal sits outside .app: it must inherit the device theme too. */
+html[data-theme="light"]{--bg:#f5f7f5;--panel:#fff;--line:#bdcbbf;--muted:#53685c;--accent:#235735;--accent-ink:#fff;color:#17241b;color-scheme:light}
+html[data-theme="light"] body{background:var(--bg);color:#17241b}
+html[data-theme="light"] .portal-start{background:radial-gradient(ellipse at top,#dfefe3,transparent 65%),#f5f7f5}
+html[data-theme="light"] .portal-card{background:#fff;border-color:#bdcbbf;color:#17241b}
+html[data-theme="light"] :is(.portal-card p,.portal-container>p,.account-identity p,.hint){color:#53685c}
+html[data-theme="light"] .portal-eyebrow{color:#235735}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) button,html[data-theme="light"] .file-button{background:#e8ede9;color:#17241b;border-color:#a7b9ab}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) button:hover:not(:disabled){background:#dce7df}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) .primary{background:#235735;color:#fff;border-color:#235735}
+html[data-theme="light"] .portal-container .project-card{background:#e2efe5;border-color:#9fb6a5;color:#173f25}
+html[data-theme="light"] .portal-container .project-card:hover{background:#d5e8db}
+html[data-theme="light"] .project-card>span,html[data-theme="light"] .project-card small{color:#365b43}
+html[data-theme="light"] .portal-rows>div{border-color:#bdcbbf}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) :is(input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="file"]),textarea,select){background:#fff;color:#17241b;border-color:#84968b}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) :is(input,textarea)::placeholder{color:#617269}
+html[data-theme="light"] .plan-option{border-color:#bdcbbf}
+html[data-theme="light"] .plan-option.selected,html[data-theme="light"] .plan-period button[aria-pressed="true"]{background:#e0f1e3;border-color:#81968a;color:#174c2b}
+html[data-theme="light"] :is(.plan-period,.plan-summary,.account-privacy){border-color:#bdcbbf}
+html[data-theme="light"] .session-actions{background:#f5f7f5;color:#17241b}
+html[data-theme="light"] .session-actions.project-toolbar{background:#e1eee4;color:#21452b}
+html[data-theme="light"] .session-actions .session-exit{background:#e8ede9;color:#23452b;border-color:#a1b5a7}
+html[data-theme="light"] :is(.portal-container,.portal-start,dialog) :is(.danger-button,.danger){background:#fff0ee;color:#8a262a;border-color:#c88c8c}
+html[data-theme="light"] .delete-project{border-color:#c88c8c}
+html[data-theme="light"] .portal-error{background:#ffe8e5;color:#8a262a}
+html[data-theme="light"] .portal-status{color:#235735}
+html[data-theme="light"] .legal-document{color:#17241b}
+html[data-theme="light"] .legal-document :is(p,li){color:#53685c}
+html[data-theme="light"] .legal-document h3{color:#17241b}
+html[data-theme="light"] .legal-document a,html[data-theme="light"] .account-delete-dialog a{color:#235735}
+html[data-theme="light"] .legal-document .legal-updated{color:#617269}
+html[data-theme="light"] .account-delete-dialog .deletion-warning{background:#fff1d9;color:#664414;border-color:#c5a273}
+html[data-theme="light"] .project-navigation-panel{background:#fff;color:#111827;border-color:#e5e7eb}
+html[data-theme="light"] :is(.sidebar-heading,.sidebar-footer,.sidebar-project-children){border-color:#e5e7eb}
+html[data-theme="light"] .project-navigation-panel .sidebar-collapse{background:transparent;color:#6b7280}
+html[data-theme="light"] .project-navigation-panel .sidebar-collapse:hover{background:#f3f4f6}
+html[data-theme="light"] .project-navigation-panel .sidebar-link{background:transparent;color:#4b5563}
+html[data-theme="light"] .project-navigation-panel .sidebar-link:hover:not(:disabled){background:#f9fafb;color:#111827}
+html[data-theme="light"] .project-navigation-panel .sidebar-link[aria-current]{background:#e0f1e3;color:#235735}
+html[data-theme="light"] :is(.sidebar-user-heading p,.sidebar-project-children>p){color:#6b7280}
+html[data-theme="light"] .project-navigation-panel .sidebar-logout{color:#dc2626}
+html[data-theme="light"] .project-navigation-panel .sidebar-logout:hover:not(:disabled){background:#fef2f2;color:#b91c1c}

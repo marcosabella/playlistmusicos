@@ -1,0 +1,72 @@
+import {brandingCloud} from './branding-cloud-fixture.mjs';
+import assert from 'node:assert/strict';
+import {spawn,spawnSync} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const base='http://127.0.0.1:4304',url='https://smart-sync.supabase.test',owner='10000000-0000-4000-8000-000000000071',project='20000000-0000-4000-8000-000000000071';
+const secondProject='20000000-0000-4000-8000-000000000072';
+const clone=value=>structuredClone(value),scope='playlist-musicos:'+owner+':'+project;
+const doc={songs:[{id:'a',title:'Uno',artist:'Banda',lyrics:'Inicial A'},{id:'b',title:'Dos',artist:'Banda',lyrics:'Inicial B'}],sets:[{id:'one',name:'Show uno',order:['a','b']},{id:'two',name:'Show dos',order:['b']}],activeSet:'one',order:['a','b']};
+let library={payload:{songs:clone(doc.songs),sets:[{id:'default',name:'Mi primer show',order:[]}],activeSet:'default',order:[]},revision:1};
+let personal={payload:{sets:clone(doc.sets),activeSet:'one'},revision:1},holdLibrary=false,releaseLibrary,libraryRequested;
+const errors=[],conflicts=[];let ws=0;
+const build=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode','cloud-test','--outDir','test-results/dist-logo-modes'],{stdio:'inherit',windowsHide:true,env:{...process.env,VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:'test-public-key',VITE_PLAY_BILLING_ENABLED:'false',VITE_ENFORCE_PLAN_LIMITS:'false'}});if(build.status!==0)throw Error('Falló la compilación de prueba.');
+const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'4304',DIST_DIR:'test-results/dist-logo-modes'}});let browser;
+const wait=async(predicate,label)=>{const until=Date.now()+15000;while(!await predicate()){if(Date.now()>until)throw Error('Tiempo agotado: '+label);await new Promise(resolve=>setTimeout(resolve,40));}};
+try{
+ await once(server.stdout,'data');browser=await chromium.launch({channel:'chrome',headless:true});
+ async function device(width){
+  const branding=brandingCloud();
+  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),user={id:owner,email:'sync@example.test',aud:'authenticated',app_metadata:{provider:'google'},user_metadata:{}};
+  const token=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:owner,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.test';
+  await context.addInitScript(({user,token})=>{localStorage.setItem('playlist-musicos-auth',JSON.stringify({access_token:token,refresh_token:'test-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));window.WebSocket=class{constructor(){throw Error('No debe usarse WebSocket.');}};},{user,token});
+  await context.route(url+'/**',async route=>{
+   const request=route.request(),u=new URL(request.url());const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'};const send=(value,status=200)=>route.fulfill({status,headers,body:JSON.stringify(value)});
+   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers,body:''});
+   if(await branding.handle(route,owner))return;
+   if(u.pathname==='/auth/v1/user')return send(user);if(u.pathname==='/auth/v1/logout')return send({});
+   if(u.pathname.endsWith('/functions/v1/billing-catalog'))return send({version:'test',plans:[]});
+   if(u.pathname.includes('/rpc/')){
+    const name=u.pathname.split('/').at(-1),body=request.postDataJSON()||{};
+    if(name==='claim_band_memberships')return send(0);if(name==='project_role')return send('owner');
+    if(name==='save_document'){if(body.p_expected!==library.revision){conflicts.push('library');return send({code:'40001',message:'Revisión distinta'},409);}library={payload:clone(body.p_payload),revision:library.revision+1};return send(library.revision);}
+    if(name==='save_personal_repertoire'){if(body.p_expected!==personal.revision){conflicts.push('personal');return send({code:'40001',message:'Revisión distinta'},409);}personal={payload:clone(body.p_payload),revision:personal.revision+1};return send(personal.revision);}
+    throw Error('RPC inesperada: '+name);
+   }
+   const table=u.pathname.split('/').at(-1);let rows=[];
+   if(table==='profiles')rows=[{display_name:'Músico de prueba'}];
+   else if(table==='members')rows=[{user_id:owner,role:'owner',label:'Responsable',projects:{id:project,name:'Banda de prueba',kind:'band'}},{user_id:owner,role:'viewer',projects:{id:secondProject,name:'Otra banda',kind:'band'}}];
+   else if(table==='project_documents'){if(holdLibrary){holdLibrary=false;libraryRequested?.();await new Promise(resolve=>{releaseLibrary=resolve;});}rows=[u.searchParams.get('project_id')==='eq.'+secondProject?{revision:1,payload:{songs:[{id:'other',title:'Cancion exclusiva',artist:'Otra banda',lyrics:'Solo otra banda'}],sets:[{id:'other-set',name:'Otro show',order:['other']}],activeSet:'other-set',order:['other']}}:clone(library)];}
+   else if(table==='personal_repertoires'){assert.equal(u.searchParams.get('user_id'),'eq.'+owner);rows=u.searchParams.get('project_id')==='eq.'+secondProject?[{revision:1,payload:{sets:[{id:'other-set',name:'Otro show',order:['other']}],activeSet:'other-set'}}]:[clone(personal)];}
+   else if(['shares','band_access','project_memberships'].includes(table))rows=[];
+   else throw Error('Tabla inesperada: '+table);
+   return send(request.headers().accept?.includes('vnd.pgrst.object')?(rows[0]||null):rows);
+  });
+  const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>errors.push(error.message));page.on('websocket',()=>ws++);await page.goto(base);await page.getByRole('heading',{name:'Mis proyectos',exact:true}).waitFor();const labels=()=>page.locator('.sidebar-links').locator(':scope > button, .sidebar-group-toggle').evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')));const before=await labels();await page.getByRole('button',{name:/BANDA Banda de prueba/}).click();await page.locator('.project-brand').waitFor();assert.deepEqual(await labels(),before);assert.deepEqual(before,['Mis proyectos','Suscripciones','Mi cuenta','Ajustes','Cambiar de proyecto']);await page.getByRole('button',{name:/^Banda y shows/}).click();await page.getByRole('navigation',{name:'Administraci\u00f3n del proyecto',exact:true}).waitFor();return {context,page};
+ }
+
+ const cache=async(page,id)=>page.evaluate(async key=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlist-musicos-private',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise((resolve,reject)=>{const r=db.transaction('records').objectStore('records').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}finally{db.close();}},'playlist-musicos:'+owner+':'+id);
+
+
+
+ for(const width of [390,1440]){
+  const {context,page}=await device(width);await page.locator('.project-manager .screen-back').click();
+  const settings=async()=>{await page.getByRole('button',{name:'Identidad musical',exact:true}).click();await page.getByRole('heading',{name:'Identidad musical',level:1,exact:true}).waitFor();await wait(()=>page.getByRole('radio',{name:'Mostrar nombre',exact:true}).isEnabled(),'logo ready');};
+  const home=async()=>{await page.getByRole('button',{name:'Volver al inicio',exact:true}).click();await page.locator('.project-brand img').waitFor();};
+  const img=page.locator('.project-brand img'),key='playlist-musicos:'+owner+':'+project+':branding';
+  const fixture=async(kind,type='image/png')=>({name:'logo.'+(type==='image/jpeg'?'jpg':'png'),mimeType:type,buffer:Buffer.from(await page.evaluate(({kind,type})=>{const canvas=document.createElement('canvas');canvas.width=800;canvas.height=400;const ctx=canvas.getContext('2d');if(kind!=='white'){ctx.fillStyle='white';ctx.fillRect(0,0,800,400);}if(kind==='color'){ctx.fillStyle='#ed2636';ctx.fillRect(170,80,460,230);ctx.fillStyle='white';ctx.beginPath();ctx.arc(400,195,45,0,Math.PI*2);ctx.fill();}else{ctx.fillStyle=kind==='white'?'white':'black';ctx.font='bold 120px Arial';ctx.fillText('BANDA',165,240);}return canvas.toDataURL(type,.95).split(',')[1];},{kind,type}),'base64')});
+  const inspect=()=>page.evaluate(async key=>{const db=await new Promise(resolve=>{const r=indexedDB.open('playlist-musicos-private',1);r.onsuccess=()=>resolve(r.result);});const value=await new Promise(resolve=>{const r=db.transaction('records').objectStore('records').get(key);r.onsuccess=()=>resolve(r.result);});db.close();const image=await createImageBitmap(value.logo),canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let red=0,white=0;for(let i=0;i<data.length;i+=4){if(data[i+3]>200&&data[i]>180&&data[i+1]<80)red++;if(data[i+3]>200&&data[i]>245&&data[i+1]>245&&data[i+2]>245)white++;}const digest=async blob=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))].map(v=>v.toString(16).padStart(2,'0')).join('');return {w:canvas.width,h:canvas.height,corner:data[3],red,white,tone:value.tone,clean:value.removeWhite,sourceHash:value.source?await digest(value.source):null,logoHash:await digest(value.logo)};},key);
+  const mode=async label=>{const toggle=page.getByRole('button',{name:/^Men. de proyectos:/});if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await page.getByRole('navigation',{name:'Navegaci\u00f3n de proyectos'}).getByRole('button',{name:'Ajustes',exact:true}).click();await page.getByRole('button',{name:label,exact:true}).click();await page.getByRole('button',{name:/Volver al proyecto/}).click();await img.waitFor();await wait(()=>img.evaluate(el=>el.complete&&el.naturalWidth>0),'header decoded');};
+  await settings();await page.locator('.branding-upload input').setInputFiles(await fixture('black'));await page.locator('.logo-mode-previews img').first().waitFor();assert.equal(await page.locator('.logo-mode-previews img').count(),2);assert.ok(await page.getByRole('checkbox',{name:/Quitar fondo blanco/}).isChecked());assert.equal(await page.locator('.logo-mode-previews img').first().getAttribute('src'),await page.locator('.logo-mode-previews img').last().getAttribute('src'));
+  const clean=await inspect();assert.equal(clean.corner,0);assert.equal(clean.tone,'dark');assert.equal(clean.clean,true);assert.ok(clean.w<800&&clean.h<400);await mkdir('test-results/logo-modes',{recursive:true});await page.screenshot({path:'test-results/logo-modes/preview-'+width+'.png',fullPage:true});await home();
+  for(const label of ['Claro','Oscuro']){await mode(label);assert.equal((await inspect()).sourceHash,clean.sourceHash);assert.equal((await inspect()).logoHash,clean.logoHash);const filter=await img.evaluate(el=>getComputedStyle(el).filter);assert.equal(filter.includes('invert'),label==='Oscuro');await page.screenshot({path:'test-results/logo-modes/black-'+label+'-'+width+'.png',fullPage:true});}
+  await settings();await page.getByRole('checkbox',{name:/Quitar fondo blanco/}).click();await wait(async()=>!(await inspect()).clean,'original restored');assert.equal((await inspect()).corner,255);assert.equal((await inspect()).sourceHash,clean.sourceHash);await page.getByRole('checkbox',{name:/Quitar fondo blanco/}).click();await wait(async()=>(await inspect()).clean,'cleanup restored');await home();
+  await page.evaluate(async key=>{const db=await new Promise(resolve=>{const r=indexedDB.open('playlist-musicos-private',1);r.onsuccess=()=>resolve(r.result);});const value=await new Promise(resolve=>{const r=db.transaction('records').objectStore('records').get(key);r.onsuccess=()=>resolve(r.result);});await new Promise(resolve=>{const tx=db.transaction('records','readwrite');tx.objectStore('records').put({display:'logo',logo:value.source},key);tx.oncomplete=resolve;});db.close();},key);
+  await page.reload();await page.getByRole('button',{name:/BANDA Banda de prueba/}).click();await img.waitFor();await wait(()=>img.evaluate(el=>el.complete&&el.naturalWidth>0),'legacy image decoded');assert.equal(await img.getAttribute('data-tone'),'dark');assert.equal(await img.evaluate(el=>{const c=document.createElement('canvas');c.width=el.naturalWidth;c.height=el.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(el,0,0);return ctx.getImageData(0,0,1,1).data[3];}),0);
+  await settings();await page.locator('.branding-upload input').setInputFiles(await fixture('white'));await wait(async()=>(await inspect()).tone==='light','white logo');assert.equal(await page.getByRole('checkbox',{name:/Quitar fondo blanco/}).count(),1);assert.equal(await page.getByRole('checkbox',{name:/Quitar fondo blanco/}).isChecked(),false);await home();for(const label of ['Claro','Oscuro']){await mode(label);const filter=await img.evaluate(el=>getComputedStyle(el).filter);assert.equal(filter.includes('brightness'),label==='Claro');}
+  await settings();await page.locator('.branding-upload input').setInputFiles(await fixture('color'));await wait(async()=>(await inspect()).tone==='color','color logo');const colored=await inspect();assert.equal(colored.corner,0);assert.ok(colored.red>0&&colored.white>0);await home();for(const label of ['Claro','Oscuro']){await mode(label);assert.equal((await inspect()).logoHash,colored.logoHash);assert.ok(!(await img.evaluate(el=>getComputedStyle(el).filter)).includes('brightness'));}
+  await settings();await page.locator('.branding-upload input').setInputFiles(await fixture('black','image/jpeg'));await wait(async()=>(await inspect()).tone==='dark','JPEG logo');assert.equal((await inspect()).corner,0);await home();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(library.revision,1);assert.equal(personal.revision,1);await context.close();
+ }
+ assert.deepEqual(errors,[]);console.log('OK: one upload, transparent white-canvas cleanup, both theme previews, automatic black/white contrast, colored artwork preserved, reversible source, old stored logos adapted, JPEG cleanup and no library changes on PC/mobile.');
+}finally{releaseLibrary?.();await browser?.close();if(server.exitCode===null){const exit=once(server,'exit');server.kill();await exit;}}

@@ -1,0 +1,27 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+.netlify/
+test-results/
+
+.local-https/
+releases/
+
+dist-android/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor*.json
+*.jks
+*.keystore
+android/keystore.properties
+
+# Credenciales OAuth locales
+.secrets/
+client_secret_*.json
+
+# Estado local de Supabase CLI
+supabase/.temp/

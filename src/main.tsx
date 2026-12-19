@@ -1,0 +1,12 @@
+import {initializeDeviceTheme} from './device-theme';
+import {initializeNativeNavigation} from './mobile';
+import {initializeNativeAuth} from './native-auth';
+import {cloud} from './cloud';
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import Portal from './Portal';
+import './portal.css';
+import './styles.css';
+import './portal-theme.css';
+initializeDeviceTheme();initializeNativeNavigation();initializeNativeAuth(cloud);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><Portal /></React.StrictMode>);

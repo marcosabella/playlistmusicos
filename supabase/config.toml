@@ -1,0 +1,14 @@
+project_id = "playlist-musicos"
+
+# Authentication is validated inside each function. Pub/Sub supplies a Google OIDC token.
+[functions.verify-play-purchase]
+verify_jwt = false
+[functions.play-notifications]
+verify_jwt = false
+
+[functions.billing-catalog]
+verify_jwt = false
+[functions.billing-quote]
+verify_jwt = false
+[functions.song-search]
+verify_jwt = false

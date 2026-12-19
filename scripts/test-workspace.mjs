@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const port=4184,base='http://localhost:'+port;
+const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+async function accountAction(page,name){const action=page.getByRole('button',{name,exact:true});if(!await action.isVisible()){const back=page.getByRole('button',{name:'Volver al inicio',exact:true});if(await back.isVisible())await back.click();await page.getByRole('button',{name:/^Mi espacio/}).click();}await action.click();}
+let browser;const errors=[];const results=[];
+try{
+ await once(server.stdout,'data');browser=await chromium.launch({headless:true,channel:'chrome'});
+ await mkdir('docs/screenshots',{recursive:true});
+ const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
+ await page.goto(base);await page.getByRole('heading',{name:'♫ Playlist Músicos',exact:true}).waitFor();assert.ok(await page.getByRole('button',{name:'Continuar con Google'}).isDisabled());
+ await page.screenshot({path:'docs/screenshots/login-desktop.png',fullPage:true});
+ await page.getByRole('button',{name:'Usar en este dispositivo'}).click();await page.getByLabel('Nombre de la banda o solista').fill('Banda A');await page.getByRole('button',{name:'Crear espacio vacío'}).click();
+ await page.getByRole('button',{name:'Nueva canción',exact:false}).click();await page.getByLabel('Título',{exact:true}).fill('Canción A');await page.getByLabel('Artista',{exact:true}).fill('Artista A');
+ const editor=page.getByLabel('Letra',{exact:true});if(await editor.getAttribute('contenteditable')==='true')await editor.fill('Primera estrofa\n\nSegunda estrofa');else await editor.fill('Primera estrofa\n\nSegunda estrofa');
+ await page.getByRole('button',{name:'Guardar canción',exact:true}).click();await page.getByRole('button',{name:'Canción A Artista A',exact:true}).waitFor();results.push('crear proyecto y canción');
+ await accountAction(page,'Banda y shows');await page.getByLabel('Nombre del nuevo show').fill('Segundo show');await page.getByRole('button',{name:'Crear lista',exact:true}).click();await page.getByText('Segundo show',{exact:true}).waitFor();
+ await page.locator('.portal-rows>div').filter({has:page.getByText('Segundo show',{exact:true})}).getByRole('button',{name:'Abrir',exact:true}).click();await page.getByRole('button',{name:/^Repertorio/}).first().click();await page.getByText('Agregá canciones desde la biblioteca para preparar tu show.',{exact:true}).waitFor();results.push('listas independientes');
+ await accountAction(page,'Mis proyectos');await page.getByRole('button',{name:'Volver al inicio',exact:true}).click();await page.getByRole('button',{name:/^Mi espacio/}).waitFor();assert.equal(await page.locator('.account-bar').count(),0);await page.screenshot({path:'docs/screenshots/inicio-tarjetas.png',fullPage:true});await accountAction(page,'Mis proyectos');results.push('Mi espacio agrupa cuenta y navegación; Mis proyectos permite volver al repertorio');await page.getByLabel('Nombre de la banda o solista').fill('Banda B');await page.getByRole('button',{name:'Crear espacio vacío'}).click();await page.getByRole('button',{name:'Biblioteca',exact:false}).first().click();assert.equal(await page.getByRole('button',{name:'Canción A Artista A',exact:true}).count(),0);results.push('aislamiento entre proyectos');
+ await page.getByRole('button',{name:'Salir',exact:true}).click();await page.getByRole('button',{name:'Usar en este dispositivo'}).click();await page.getByRole('button',{name:/BANDA Banda A/}).click();await page.getByRole('button',{name:'Biblioteca',exact:false}).first().click();await page.getByRole('button',{name:'Canción A Artista A',exact:true}).waitFor();results.push('persistencia al salir y reingresar');
+ await page.getByRole('button',{name:'Canción A Artista A',exact:true}).click();await page.getByRole('heading',{name:'Canción A',exact:true}).waitFor();await page.getByRole('button',{name:'Salir del modo escenario',exact:true}).click();
+ await accountAction(page,'Banda y shows');await page.screenshot({path:'docs/screenshots/banda-desktop.png',fullPage:true});
+ const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:'Exportar proyecto completo'}).click();assert.equal((await downloaded).suggestedFilename(),'playlist-proyecto.json');results.push('exportación completa');
+ await page.getByRole('button',{name:'Volver al inicio'}).click();await page.getByRole('button',{name:'Guardar para offline',exact:false}).click();await page.getByRole('button',{name:'Guardar para offline',exact:true}).click();await page.getByText('Disponible sin conexión',{exact:true}).waitFor();
+ await ctx.setOffline(true);await page.reload();await page.getByRole('button',{name:'Usar en este dispositivo'}).click();await page.getByRole('button',{name:/BANDA Banda A/}).click();await page.getByRole('button',{name:'Biblioteca',exact:false}).first().click();await page.getByRole('button',{name:'Canción A Artista A',exact:true}).waitFor();results.push('recarga offline');await ctx.setOffline(false);
+ for(const [w,h] of [[390,844],[320,568],[768,1024]]){await page.setViewportSize({width:w,height:h});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde '+w);await page.screenshot({path:'docs/screenshots/biblioteca-'+w+'.png',fullPage:true});}results.push('móvil y tablet sin desborde');
+ assert.deepEqual(errors,[]);await writeFile('docs/workspace-results.json',JSON.stringify({results,errors},null,2));console.log(JSON.stringify({results,errors},null,2));await ctx.close();
+}catch(error){if(browser){for(const context of browser.contexts())for(const page of context.pages()){console.error(await page.locator('body').innerText());await page.screenshot({path:'docs/screenshots/workspace-failure.png',fullPage:true});}}throw error;}finally{await browser?.close();const ended=once(server,'exit');server.kill();await ended;}
