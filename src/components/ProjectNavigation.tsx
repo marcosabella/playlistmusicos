@@ -20,7 +20,7 @@ export default function ProjectNavigation({identity,local,projects,active,page,b
  useEffect(()=>{
   if(!open)return;
   const outside=(event:PointerEvent)=>{if(!desktop&&!root.current?.contains(event.target as Node))setMobileOpen(false);};
-  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();}};
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!document.querySelector('.app.stage.immersive')){event.preventDefault();event.stopImmediatePropagation();close();}};
   const focus=(event:FocusEvent)=>{if(!desktop&&!root.current?.contains(event.target as Node))setMobileOpen(false);};
   document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape,true);document.addEventListener('focusin',focus);
   return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape,true);document.removeEventListener('focusin',focus);};

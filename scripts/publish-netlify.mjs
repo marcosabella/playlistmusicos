@@ -17,7 +17,7 @@ if(site.name!=='playlistmusicos'||site.url!=='https://playlistmusicos.netlify.ap
 const files={},contents=new Map();
 async function walk(directory){for(const entry of await readdir(directory,{withFileTypes:true})){const full=path.join(directory,entry.name);if(entry.isDirectory())await walk(full);else{const bytes=await readFile(full),hash=createHash('sha1').update(bytes).digest('hex');const name='/'+path.relative('dist',full).split(path.sep).join('/');files[name]=hash;contents.set(hash,{name,bytes});}}}
 await walk('dist');
-const deploy=await api('/sites/'+siteId+'/deploys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files,title:'Interfaz general y logos con fondo transparente'})});
+const deploy=await api('/sites/'+siteId+'/deploys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files,title:process.argv[2]||'Actualización de Playlist Músicos'})});
 console.log(JSON.stringify({id:deploy.id,state:deploy.state,required:deploy.required?.length||0}));
 for(const hash of deploy.required||[]){const item=contents.get(hash);if(!item)throw Error('Archivo requerido desconocido.');await api('/deploys/'+deploy.id+'/files'+item.name,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:item.bytes});}
 await mkdir('test-results',{recursive:true});

@@ -208,6 +208,30 @@ Verificado con test:branding en móvil y PC: tarjetas con/sin logo, logo aunque 
 
 Publicación solicitada para las tarjetas con logo el 18/12/2026: scripts/publish-netlify.mjs falló al consultar el sitio propio por connect EACCES a api.netlify.com:443. No se creó ningún despliegue. dist conserva la compilación validada index-1jaY39sb.js, PWA 3d518eb677b49fe1, lista para subir manualmente al sitio existente playlistmusicos.
 
+## Publicación de lectura y ajustes (2026-12-19)
+
+El usuario autorizó publicar, hacer commit y push de los cambios de esta sesión. Publicada la compilación PWA `9807bcb46ecfc3f9` en https://playlistmusicos.netlify.app, despliegue `6b291d6e2644378565e0fe0e`. Verificados el HTML y el service worker públicos contra `dist`, y el JavaScript principal con respuesta HTTP 200. Incluye alineación de letra/acordes, vista limpia del ojito, preferencia Mostrar acordes y scroll de Ajustes de lectura. Los bloqueos de publicación web anotados anteriormente quedan resueltos por este despliegue. No se generó APK ni se publicaron funciones Supabase.
+
+## Scroll de Ajustes desde la canción (2026-12-19)
+
+Corregido el bloqueo de desplazamiento en Ajustes de lectura abierto desde el escenario. El body permite scroll mientras hay una pantalla de ajustes abierta y recupera el bloqueo del escenario al regresar a la canción. Se conserva el bloqueo cuando el menú móvil está abierto.
+
+`npm run test:app-settings` aprobado: scroll con rueda hasta el final, regreso al encabezado y vuelta al lector en 390 y 1440 px con altura de 620 px. Capturas `test-results/app-settings/reader-settings-scroll-*`. `npm run build` aprobado; PWA `9807bcb46ecfc3f9`. Cambios locales, sin publicación ni APK.
+
+## Vista del ojito para monitor de piso (2026-12-19)
+
+El ojito muestra solo el contenido de lectura y ocupa toda la ventana de la app: oculta menú lateral, barra superior, controles, avisos, botón flotante y texto de fin de canción. Se vuelve tocando la letra, con Escape, H o Enter; Atrás de Android también recupera los controles. Desplazarse no requiere mostrar los controles. Los atajos de canción y desplazamiento automático se conservan.
+
+Agregada la opción Mostrar acordes en Ajustes de lectura y ajustes generales. Activada por defecto; al desactivarla se muestra la letra del cantante sin acordes, conservando palabras y formato. Preferencia local del dispositivo, persistente al recargar y cambiar de proyecto; no modifica las canciones guardadas. La vista del ojito respeta esa elección.
+
+Verificado con `npm run test:app-settings` en 390 y 1440 px: ventana completa sin botones visibles, ambas opciones, formato, Escape, toque, H/Enter, recarga y recuperación de acordes. Capturas `test-results/app-settings/monitor-*`. `npm test`: 72 pruebas aprobadas. `npm run build` aprobado, PWA `828c8ff2fc831491`. Cambios locales; sin publicación ni APK. Atrás nativo preparado, sin prueba en teléfono físico.
+
+## Alineación de letra con acordes (2026-12-19)
+
+Corregido el desnivel entre fragmentos de letra dentro de un mismo renglón. Las unidades con acordes usan bloques en línea con la línea de base de la letra, en lugar de flex con alineación inferior, y heredan el interlineado elegido. El ajuste se comparte entre el lector y la vista previa del editor.
+
+Verificación: `node scripts/test-chord-alignment-ui.mjs`, con detección del fallo anterior y 18 combinaciones de ancho móvil/PC, tamaño e interlineado aprobadas. Capturas en `test-results/chord-alignment`. `npm run build` aprobado; dist actualizado, PWA `a977fef3fe47d97e`. Cambios locales, sin publicación ni APK.
+
 ## Busqueda de acordes activada (2026-12-19)
 
 Con autorizacion expresa del usuario se publico unicamente la funcion Supabase song-search en el proyecto propio lvixlwxosoyqpjuzcyvo. Estado ACTIVE, version 1; preflight desde https://playlistmusicos.netlify.app responde 204 y permite ese origen. Validacion previa: deno check y 11 pruebas de acordes/letras aprobadas. La app consulta primero LaCuerda y recurre a LRCLIB si no hay resultados o la fuente falla. La consulta requiere sesion autenticada; falta confirmar una busqueda real desde la cuenta del usuario. No se publico Netlify ni otras funciones. El pendiente de despliegue de song-search del punto 4 queda resuelto; las otras funciones siguen pendientes.

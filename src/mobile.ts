@@ -32,6 +32,7 @@ export function initializeNativeNavigation(){
  if(!isNative||initialized)return;initialized=true;
  void NativeApp.addListener('appStateChange',({isActive})=>{if(isActive)window.dispatchEvent(new Event('focus'));});
  void NativeApp.addListener('backButton',()=>{
+  if(document.querySelector('.app.stage.immersive')){window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return;}
   const selectors=['.screen-back','.home-back','button[aria-label="Salir del modo escenario"]'];
   for(const selector of selectors){const button=[...document.querySelectorAll<HTMLButtonElement>(selector)].find(el=>el.getClientRects().length>0&&!el.disabled);if(button){button.click();return;}}
   void NativeApp.minimizeApp();

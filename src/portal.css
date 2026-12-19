@@ -116,3 +116,15 @@
 }
 @media(prefers-reduced-motion:reduce){body:has(.project-navigation),.project-navigation-panel,.sidebar-chevron{transition:none}}
 
+body:has(.app.stage.stage-panel-open):not(:has(.project-navigation.is-mobile-open)){overflow:auto}
+
+/* Monitor de piso: la vista del ojito ocupa todo el espacio de la aplicación. */
+body:has(.app.stage.immersive){padding:0;transition:none}
+body:has(.app.stage.immersive) .session-actions{display:none}
+body:has(.app.stage.immersive) .app.stage.immersive{position:fixed;inset:0;z-index:100;height:100dvh;min-height:0}
+.immersive .notice{display:none}
+.immersive .lyrics-end{visibility:hidden}
+.immersive .lyrics-reader{scrollbar-width:none}
+.immersive .lyrics-reader::-webkit-scrollbar{display:none}
+.immersive .lyrics-reader:focus-visible{outline:none}
+
